@@ -10,6 +10,7 @@ use App\Services\AdminApprovalNotifier;
 use App\Support\NotifiesUsers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class WorkerController extends Controller
 {
@@ -19,6 +20,10 @@ class WorkerController extends Controller
 
     public function index(Request $request)
     {
+        $request->validate([
+            'classification' => ['nullable', Rule::in(['skilled', 'unskilled'])],
+        ]);
+
         $perPage = max(1, min((int) $request->integer('per_page', 20), 100));
         $query = JobSeekerProfile::query()
             ->with('user')
@@ -38,6 +43,20 @@ class WorkerController extends Controller
                         ->orWhere('subcounty', 'like', "%{$search}%")
                         ->orWhere('parish', 'like', "%{$search}%")
                         ->orWhere('village', 'like', "%{$search}%");
+                });
+            })
+            ->when($request->query('classification') === 'skilled', function ($query) {
+                $query->where(function ($query) {
+                    foreach (['university', 'tertiary', 'diploma', 'degree', 'postgraduate'] as $level) {
+                        $query->orWhereRaw('LOWER(education_level) LIKE ?', ['%'.$level.'%']);
+                    }
+                });
+            })
+            ->when($request->query('classification') === 'unskilled', function ($query) {
+                $query->where(function ($query) {
+                    foreach (['university', 'tertiary', 'diploma', 'degree', 'postgraduate'] as $level) {
+                        $query->whereRaw("LOWER(COALESCE(education_level, '')) NOT LIKE ?", ['%'.$level.'%']);
+                    }
                 });
             })
             ->when($request->query('district'), fn ($query, string $district) => $query->where('district', 'like', "%{$district}%"))

@@ -154,6 +154,7 @@ class JobController extends Controller
         $jobs = Job::query()
             ->with(['category', 'employer.employerProfile'])
             ->publiclyVisible()
+            ->where('jobs.skill_classification', $profile->skill_classification)
             ->where(function ($query) use ($profile, $preferredCategories) {
                 $query->whereHas('category', fn ($query) => $query->whereIn('name', $preferredCategories))
                     ->orWhere('district', $profile->district);

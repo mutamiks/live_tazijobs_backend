@@ -135,6 +135,7 @@ class JobSearchFilterTest extends TestCase
             ->assertJsonPath('data.data.0.skill_classification', 'skilled');
         $this->getJson('/api/jobs/matching')
             ->assertOk()
+            ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.id', $skilledJob->id);
 
         Sanctum::actingAs($unskilledSeeker);
@@ -143,6 +144,7 @@ class JobSearchFilterTest extends TestCase
             ->assertJsonPath('data.data.0.id', $unskilledJob->id);
         $this->getJson('/api/jobs/matching')
             ->assertOk()
+            ->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.id', $unskilledJob->id);
     }
 
